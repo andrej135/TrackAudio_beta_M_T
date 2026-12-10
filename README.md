@@ -357,3 +357,4 @@ appropriate command for the desired platform.
 ## Contributing
 
 If you want to help with the project, you are always welcome to open a PR. 🙂
+test
