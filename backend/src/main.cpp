@@ -23,6 +23,7 @@
 
 #include "Helpers.hpp"
 #include "InputHandler.hpp"
+#include "MentorMode.hpp"
 #include "RadioHelper.hpp"
 #include "RemoteData.hpp"
 #include "Shared.hpp"
@@ -421,6 +422,10 @@ void SetPtt(const Napi::CallbackInfo& info)
 
     bool state = info[0].As<Napi::Boolean>().Value();
 
+    if (state && MentorMode::IsBlocking()) {
+        return; // Mentor mode: mentor is transmitting, do not open PTT
+    }
+
     mClient->SetPtt(state);
 }
 
@@ -453,6 +458,13 @@ void SetMicrophoneVolume(const Napi::CallbackInfo& info)
 void SetPttReleaseSoundEnabled(const Napi::CallbackInfo& info)
 {
     MainThreadShared::pttReleaseSoundEnabled = info[0].As<Napi::Boolean>().Value();
+}
+
+void SetMentorMode(const Napi::CallbackInfo& info)
+{
+    bool enabled = info[0].As<Napi::Boolean>().Value();
+    std::string patterns = info.Length() > 1 ? info[1].As<Napi::String>().Utf8Value() : "";
+    MentorMode::Configure(enabled, patterns);
 }
 
 void PlayAdHocSound(const Napi::CallbackInfo& info)
@@ -661,6 +673,7 @@ void HandleAfvEvents()
         [&](const afv_native::VoiceServerDisconnectedEvent& event) {
             if (NapiHelpers::_requestExit.load())
                 return;
+            MentorMode::Reset();
             NapiHelpers::callElectron("VoiceDisconnected");
             if (MainThreadShared::mApiServer)
                 MainThreadShared::mApiServer->handleVoiceConnectedEventForWebsocket(false);
@@ -782,6 +795,8 @@ void HandleAfvEvents()
                 return;
             }
 
+            MentorMode::OnStationRxBegin(event.callsign, event.frequency);
+
             NapiHelpers::callElectronWithStringArray("StationRxBegin",
                 std::to_string(event.frequency), event.callsign, event.activeTransmitters);
             if (MainThreadShared::mApiServer)
@@ -794,6 +809,8 @@ void HandleAfvEvents()
         [&](const afv_native::StationRxEndEvent& event) {
             if (NapiHelpers::_requestExit.load() || !mClient)
                 return;
+            // Always release mentor override, even if the frequency was removed meanwhile
+            MentorMode::OnStationRxEnd(event.callsign, event.frequency);
             if (!mClient->IsFrequencyActive(event.frequency)) {
                 PLOGW << "StationRxEnd: Frequency " << event.frequency << " not active, skipping";
                 return;
@@ -1198,6 +1215,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports)
     exports.Set(
         Napi::String::New(env, "StopAdHocSounds"), Napi::Function::New(env, StopAdHocSounds));
 
+    exports.Set(Napi::String::New(env, "SetMentorMode"), Napi::Function::New(env, SetMentorMode));
     exports.Set(Napi::String::New(env, "SetPttReleaseSoundEnabled"),
         Napi::Function::New(env, SetPttReleaseSoundEnabled));
 

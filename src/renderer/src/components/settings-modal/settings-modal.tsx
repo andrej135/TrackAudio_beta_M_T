@@ -33,6 +33,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
   const [alwaysOnTop, setAlwaysOnTop] = useState<AlwaysOnTopMode>('never');
   const [transparentMiniMode, setLocalTransparentMiniMode] = useState(false);
   const [pttReleaseSoundEnabled, setPttReleaseSoundEnabled] = useState(false);
+  const [mentorModeEnabled, setMentorModeEnabled] = useState(false);
+  const [mentorCallsigns, setMentorCallsigns] = useState('');
   const [loopbackEnabled, setLoopbackEnabled] = useState(false);
   const [loopbackTarget, setLoopbackTarget] = useState(0);
   const [loopbackGain, setLoopbackGain] = useState(50);
@@ -105,6 +107,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
         setRadioToMaxVolumeOnTX(config.radioToMaxVolumeOnTx);
         setSortStationsByAfvOrder(config.sortStationsByAfvOrder);
         setPttReleaseSoundEnabled(config.pttReleaseSoundEnabled);
+        setMentorModeEnabled(config.mentorModeEnabled);
+        setMentorCallsigns(config.mentorCallsigns);
         setLoopbackEnabled(config.loopbackEnabled);
         setLoopbackTarget(config.loopbackTarget);
         setLoopbackGain(config.loopbackGain);
@@ -269,6 +273,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
     setChangesSaved(SaveStatus.Saved);
   };
 
+  const handleMentorModeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setChangesSaved(SaveStatus.Saving);
+    const enabled = e.target.value === 'true';
+    setMentorModeEnabled(enabled);
+    window.api.setMentorMode(enabled, mentorCallsigns);
+    setChangesSaved(SaveStatus.Saved);
+  };
+
+  const debouncedMentorCallsigns = useDebouncedCallback((callsigns: string) => {
+    setChangesSaved(SaveStatus.Saving);
+    window.api.setMentorMode(mentorModeEnabled, callsigns);
+    setChangesSaved(SaveStatus.Saved);
+  }, 500);
+
   const handleLoopbackEnabledChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setChangesSaved(SaveStatus.Saving);
     const enabled = e.target.value === 'true';
@@ -324,13 +342,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
 
   const isPttSet = (pttIndex: number): boolean => {
     if (pttIndex == 1) {
-        return ptt1KeyName !== 'Not Set';
+      return ptt1KeyName !== 'Not Set';
     } else if (pttIndex == 2) {
-        return ptt2KeyName !== 'Not Set';
+      return ptt2KeyName !== 'Not Set';
     }
 
     return false;
-  }
+  };
 
   const handleClearPtt = (pttIndex: number) => {
     if (pttIndex === 1) {
@@ -623,13 +641,31 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
                         <option value="true">Enabled</option>
                         <option value="false">Disabled</option>
                       </select>
+                      <label className="mt-2">Mentor mode (trainee side)</label>
+                      <select
+                        className="form-control mt-1"
+                        value={mentorModeEnabled.toString()}
+                        onChange={handleMentorModeChange}
+                      >
+                        <option value="false">Disabled</option>
+                        <option value="true">Mentor transmission overrides my PTT</option>
+                      </select>
+                      <input
+                        className="form-control mt-1"
+                        placeholder="Mentor callsigns, e.g. LYBA_M_TWR, *_M_*"
+                        value={mentorCallsigns}
+                        disabled={!mentorModeEnabled}
+                        onChange={(e) => {
+                          const value = e.target.value.toUpperCase();
+                          setMentorCallsigns(value);
+                          debouncedMentorCallsigns(value);
+                        }}
+                      />
                       <div className="row mt-3">
                         <div className="col-6">
                           <label className="label-box-container w-100">
                             {`Ptt 1: ${
-                              !hasPtt1BeenSetDuringSetup
-                                ? 'Press any key/button'
-                                : ptt1KeyName
+                              !hasPtt1BeenSetDuringSetup ? 'Press any key/button' : ptt1KeyName
                             }`}
                           </label>
 
@@ -671,9 +707,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ closeModal }) => {
                         <div className="col-6">
                           <label className="label-box-container w-100">
                             {`Ptt 2: ${
-                              !hasPtt2BeenSetDuringSetup
-                                ? 'Press any key/button'
-                                : ptt2KeyName
+                              !hasPtt2BeenSetDuringSetup ? 'Press any key/button' : ptt2KeyName
                             }`}
                           </label>
 

@@ -2,6 +2,7 @@
 #include "InputHandler.hpp"
 #include "Helpers.hpp"
 #include "Shared.hpp"
+#include "MentorMode.hpp"
 #include <plog/Log.h>
 #include <string>
 
@@ -107,7 +108,10 @@ void InputHandler::checkKeyboardPtt(
     }
 
     if (isKeyPressed && !isPttOpen) {
-        mClient->SetPtt(true);
+        // Mentor mode: swallow the press while the mentor is transmitting
+        if (!MentorMode::IsBlocking()) {
+            mClient->SetPtt(true);
+        }
         isPttOpen = true;
         activePtt = pttIndex;
     } else if (!isKeyPressed && isPttOpen) {
@@ -126,7 +130,10 @@ void InputHandler::checkJoystickPtt(int pttIndex, int key, int joystickId)
 
     bool isButtonPressed = sf::Joystick::isButtonPressed(joystickId, key);
     if (isButtonPressed && !isPttOpen) {
-        mClient->SetPtt(true);
+        // Mentor mode: swallow the press while the mentor is transmitting
+        if (!MentorMode::IsBlocking()) {
+            mClient->SetPtt(true);
+        }
         isPttOpen = true;
         activePtt = pttIndex;
     } else if (!isButtonPressed && isPttOpen) {

@@ -47,6 +47,9 @@ export const api = {
   setPttReleaseSoundEnabled: (enabled: boolean) => {
     ipcRenderer.send('set-ptt-release-sound-enabled', enabled);
   },
+  setMentorMode: (enabled: boolean, callsigns: string) => {
+    ipcRenderer.send('set-mentor-mode', enabled, callsigns);
+  },
   setLoopbackEnabled: (enabled: boolean) => {
     ipcRenderer.send('set-loopback-enabled', enabled);
   },
@@ -77,7 +80,8 @@ export const api = {
   setCid: (cid: string) => ipcRenderer.invoke('set-cid', cid),
   setPassword: (password: string) => ipcRenderer.invoke('set-password', password),
 
-  GetStation: (callsign: string, getVccs: boolean) => ipcRenderer.invoke('get-station', callsign, getVccs),
+  GetStation: (callsign: string, getVccs: boolean) =>
+    ipcRenderer.invoke('get-station', callsign, getVccs),
   RefreshStation: (callsign: string) => ipcRenderer.invoke('refresh-station', callsign),
 
   addFrequency: (frequency: number, callsign: string, outputVolume?: number) =>

@@ -2,6 +2,7 @@
 #include "Helpers.hpp"
 #include "RadioHelper.hpp"
 #include "Shared.hpp"
+#include "MentorMode.hpp"
 #include <plog/Log.h>
 
 SDK::SDK() { this->buildServer(); }
@@ -376,7 +377,7 @@ void SDK::handleIncomingWebSocketRequest(const std::string& payload, uint64_t cl
         } else if (messageType == "kGetMainVolume") {
             this->handleGetMainVolume(clientId);
         } else if (messageType == "kPttPressed") {
-            if (mClient) {
+            if (mClient && !MentorMode::IsBlocking()) {
                 mClient->SetPtt(true);
             }
         } else if (messageType == "kPttReleased") {

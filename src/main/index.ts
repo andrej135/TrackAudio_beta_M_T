@@ -423,6 +423,10 @@ app
     }
 
     TrackAudioAfv.SetPttReleaseSoundEnabled(configManager.config.pttReleaseSoundEnabled);
+    TrackAudioAfv.SetMentorMode(
+      configManager.config.mentorModeEnabled,
+      configManager.config.mentorCallsigns
+    );
 
     createWindow();
   })
@@ -513,6 +517,11 @@ ipcMain.on('set-sort-stations-by-afv-order', (_, sortStationsByAfvOrder: boolean
 ipcMain.on('set-ptt-release-sound-enabled', (_, pttReleaseSoundEnabled: boolean) => {
   configManager.updateConfig({ pttReleaseSoundEnabled });
   TrackAudioAfv.SetPttReleaseSoundEnabled(pttReleaseSoundEnabled);
+});
+
+ipcMain.on('set-mentor-mode', (_, mentorModeEnabled: boolean, mentorCallsigns: string) => {
+  configManager.updateConfig({ mentorModeEnabled, mentorCallsigns });
+  TrackAudioAfv.SetMentorMode(mentorModeEnabled, mentorCallsigns);
 });
 
 ipcMain.on('set-loopback-enabled', (_, loopbackEnabled: boolean) => {

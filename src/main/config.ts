@@ -27,6 +27,8 @@ export const defaultConfiguration = {
   radioToMaxVolumeOnTx: false,
   sortStationsByAfvOrder: false,
   pttReleaseSoundEnabled: false,
+  mentorModeEnabled: false,
+  mentorCallsigns: '',
   loopbackEnabled: false,
   loopbackTarget: 0,
   loopbackGain: 50,

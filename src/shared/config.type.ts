@@ -28,6 +28,9 @@ export interface Configuration {
 
   pttReleaseSoundEnabled: boolean;
 
+  mentorModeEnabled: boolean;
+  mentorCallsigns: string;
+
   loopbackEnabled: boolean;
   loopbackTarget: number;
   loopbackGain: number;
